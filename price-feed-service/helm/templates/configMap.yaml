@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "helm.fullname" . }}-config
+  labels:
+    {{- include "helm.labels" . | nindent 4 }}
+data:
+  SPRING_PROFILES_ACTIVE: {{ .Values.config.springProfile | quote }}
+  AWS_REGION: {{ .Values.config.awsRegion | quote }}
+  AWS_SQS_PRICE_FEED_QUEUE: {{ .Values.config.priceFeedQueue | quote }}
