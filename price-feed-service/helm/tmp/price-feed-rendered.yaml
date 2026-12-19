@@ -1,0 +1,88 @@
+# Source: price-feed-service/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: price-feed-sa
+  namespace: oms
+  labels:
+    helm.sh/chart: price-feed-service-0.1.0
+    app.kubernetes.io/name: price-feed-service
+    app.kubernetes.io/instance: price-feed-service
+    app.kubernetes.io/version: "0.0.1-SNAPSHOT"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::012284639622:role/price-feed-role
+automountServiceAccountToken: true
+
+---
+# Source: price-feed-service/templates/configMap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: price-feed-service-config
+  namespace: oms
+  labels:
+    helm.sh/chart: price-feed-service-0.1.0
+    app.kubernetes.io/name: price-feed-service
+    app.kubernetes.io/instance: price-feed-service
+    app.kubernetes.io/version: "0.0.1-SNAPSHOT"
+    app.kubernetes.io/managed-by: Helm
+data:
+  AWS_REGION: "us-east-1"
+  MAX_LINE_PER_CHUNK: "5"
+  PRICE_FEED_BUCKET: "oms-microservices"
+  PRICE_FEED_FAILED_PREFIX: "price-feed/failed"
+  PRICE_FEED_PENDING_PREFIX: "price-feed/pending"
+  PRICE_FEED_PROCESSED_PREFIX: "price-feed/processed"
+  PRICE_FEED_QUEUE: "price-feed-Q"
+---
+# Source: price-feed-service/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: price-feed-service
+  namespace: oms
+  labels:
+    helm.sh/chart: price-feed-service-0.1.0
+    app.kubernetes.io/name: price-feed-service
+    app.kubernetes.io/instance: price-feed-service
+    app.kubernetes.io/version: "0.0.1-SNAPSHOT"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: price-feed-service
+      app.kubernetes.io/instance: price-feed-service
+  template:
+    metadata:
+      annotations:
+        checksum/config: 687eb6f343700278aa195f7aafc18d413b15174d4aba238d2d8d6fc911371f88
+      labels:
+        app.kubernetes.io/name: price-feed-service
+        app.kubernetes.io/instance: price-feed-service
+    spec:
+      serviceAccountName: price-feed-sa
+
+      securityContext:
+        {}
+
+      containers:
+        - name: price-feed-service
+          image: "012284639622.dkr.ecr.us-east-1.amazonaws.com/oms/price-feed-service:latest"
+          imagePullPolicy: Always
+
+          securityContext:
+            {}
+
+          envFrom:
+            - configMapRef:
+                name: price-feed-service-config
+
+          resources:
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
